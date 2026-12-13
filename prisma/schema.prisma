@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Stage {
+  NEW
+  ACTIVE
+  WON
+  LOST
+}
+
+model Lead {
+  id        String   @id @default(uuid())
+  owner     String
+  name      String
+  contact   String
+  project   String
+  amount    Int
+  stage     Stage    @default(NEW)
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  history   Event[]
+
+  @@index([owner, createdAt])
+}
+
+model Event {
+  id        String   @id @default(uuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id])
+  stage     Stage
+  note      String
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+}
