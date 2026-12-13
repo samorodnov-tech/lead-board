@@ -15,6 +15,7 @@ enum Stage {
 }
 
 model Lead {
+  followUp String?
   id        String   @id @default(uuid())
   owner     String
   name      String

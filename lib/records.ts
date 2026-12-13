@@ -4,10 +4,11 @@ import { Stage } from "@/generated/prisma/enums";
 
 const text = z.string().trim().min(1).max(120);
 const budget = z.int().min(0).max(1000000000);
+const followUp = z.iso.date().nullable().optional();
 const input = z.union([
   z.object({ sample: z.enum(["ru", "en"]) }),
-  z.object({ name: text, project: text, contact: text, amount: budget }),
-  z.object({ id: z.uuid(), version: z.int().nonnegative(), amount: budget.optional(), stage: z.enum(Stage), note: z.string().trim().max(500) }),
+  z.object({ name: text, project: text, contact: text, followUp, amount: budget }),
+  z.object({ id: z.uuid(), followUp, version: z.int().nonnegative(), amount: budget.optional(), stage: z.enum(Stage), note: z.string().trim().max(500) }),
 ]);
 
 export async function save(owner: string, body: unknown) {
@@ -26,6 +27,7 @@ export async function save(owner: string, body: unknown) {
       if (await tx.lead.count({ where: { owner } })) return false;
       for (const [name, project, amount, stage, note] of examples) {
         await tx.lead.create({ data: {
+          followUp: stage === "ACTIVE" ? new Date(Date.now() - 86400000).toISOString().slice(0, 10) : null,
           owner, name: name + (en ? " · Sample" : " · Пример"), contact: name.toLowerCase() + "@example.org",
           project, amount, stage, history: { create: { stage, note } },
         } });
@@ -41,13 +43,15 @@ export async function save(owner: string, body: unknown) {
   }
   const { id, version, stage, note } = data;
   return db.$transaction(async tx => {
-    const previous = await tx.lead.findFirst({ where: { owner, id, version }, select: { amount: true } });
+    const previous = await tx.lead.findFirst({ where: { owner, id, version }, select: { amount: true, followUp: true } });
     if (!previous) return false;
     const amount = data.amount ?? previous.amount;
     const change = amount === previous.amount ? "" : previous.amount + " ₽ → " + amount + " ₽";
-    const message = [change, note].filter(Boolean).join("\n");
+    const nextDate = data.followUp === undefined ? previous.followUp : data.followUp;
+    const schedule = previous.followUp === nextDate ? "" : (previous.followUp ?? "—") + " → " + (nextDate ?? "—");
+    const message = [change, schedule, note].filter(Boolean).join("\n");
     const updated = await tx.lead.updateMany({
-      where: { owner, id, version }, data: { stage, amount, version: { increment: 1 } },
+      where: { owner, id, version }, data: { stage, amount, followUp: nextDate, version: { increment: 1 } },
     });
     if (updated.count !== 1) return false;
     await tx.event.create({ data: { leadId: id, stage, note: message } });

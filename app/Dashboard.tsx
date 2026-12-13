@@ -9,7 +9,7 @@ const stages = ["NEW", "ACTIVE", "WON", "LOST"] as const;
 type Stage = typeof stages[number];
 type Lead = {
   id: string; name: string; project: string; contact: string; amount: number;
-  stage: Stage; version: number; history: { id: string; stage: Stage; note: string; createdAt: string }[];
+  followUp: string | null; stage: Stage; version: number; history: { id: string; stage: Stage; note: string; createdAt: string }[];
 };
 
 export default function Dashboard({ en }: { en: boolean }) {
@@ -21,7 +21,11 @@ export default function Dashboard({ en }: { en: boolean }) {
     { NEW: "Новые", ACTIVE: "В работе", WON: "Сделка", LOST: "Отказ" };
   const locale = en ? "en-GB" : "ru-RU";
   const money = (value: number) => value.toLocaleString(locale) + " ₽";
-  const visible = items.filter(row => [row.name, row.contact, row.project].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const [dueOnly, setDueOnly] = useState(false);
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const due = items.filter(row => (row.stage === "NEW" || row.stage === "ACTIVE") && row.followUp && row.followUp <= today);
+  const visible = (dueOnly ? due : items).filter(row => [row.name, row.contact, row.project].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const sum = (...selected: Stage[]) => money(visible.filter(row => selected.includes(row.stage)).reduce((total, row) => total + row.amount, 0));
   return <Shell en={en} title={en ? "Sales pipeline" : "Воронка заявок"}
     stats={[[en ? "Open value" : "В работе и новых", sum("NEW", "ACTIVE")],
@@ -37,16 +41,20 @@ export default function Dashboard({ en }: { en: boolean }) {
       <label>{en ? "Search leads" : "Поиск по заявкам"}
         <input type="search" placeholder={en ? "Name, contact, project" : "Имя, контакт, проект"} value={query} onChange={e => setQuery(e.target.value)} />
       </label>
+      <button className="quiet" aria-pressed={dueOnly} onClick={() => setDueOnly(!dueOnly)}>
+        {dueOnly ? (en ? "Show all" : "Показать все") : (en ? "Follow up today" : "Связаться сегодня") + " · " + due.length}
+      </button>
       <details className="panel">
         <summary>{en ? "New lead" : "Добавить заявку"}</summary>
         <form onSubmit={async event => {
           event.preventDefault();
           const form = event.currentTarget;
           const data = Object.fromEntries(new FormData(form));
-          if (await sync({ ...data, amount: Number(data.amount) })) {
+          if (await sync({ ...data, followUp: data.followUp || null, amount: Number(data.amount) })) {
             form.reset();
             form.closest("details")!.open = false;
             setQuery("");
+            setDueOnly(false);
           }
         }}>
           <div className="grid">
@@ -55,10 +63,12 @@ export default function Dashboard({ en }: { en: boolean }) {
             <label>{en ? "Project" : "Проект"}<input name="project" required maxLength={120} /></label>
             <label>{en ? "Budget, ₽" : "Бюджет, ₽"}<input name="amount" type="number" min="0" max="1000000000" required /></label>
           </div>
+          <label>{en ? "Next contact" : "Следующий контакт"}<input type="date" name="followUp" /></label>
           <button disabled={pending}><Plus aria-hidden />{en ? "Add" : "Добавить"}</button>
         </form>
       </details>
     </div>
+    {dueOnly && !due.length && <p role="status">{en ? "All follow-ups complete" : "На сегодня открытых задач нет"}</p>}
     {query && !visible.length && <p role="status">{en ? "No matches" : "Совпадений нет"}</p>}
     <p className="hint">{en ? "Drag a card to change stage or open it to edit the budget and add notes." :
       "Перетащите заявку на другой этап или откройте карточку, чтобы изменить бюджет и добавить комментарий."}</p>
@@ -91,6 +101,9 @@ export default function Dashboard({ en }: { en: boolean }) {
             }}
             onDragEnd={() => { setTarget(null); setDragged(null); }}>
             <h3>{lead.project}</h3><p>{lead.name}</p><b>{money(lead.amount)}</b>
+            {lead.followUp && (stage === "NEW" || stage === "ACTIVE") && <span className={"pill " + (lead.followUp < today ? "issue" : "pass")}>
+              {lead.followUp < today ? (en ? "Overdue" : "Просрочено") : (en ? "Contact" : "Связаться")} · {new Date(lead.followUp + "T12:00:00").toLocaleDateString(locale)}
+            </span>}
             {lead.history[0]?.note && <p className="last-note">{lead.history[0].note}</p>}
             <details>
               <summary>{en ? "Details & history" : "Карточка и история"}</summary>
@@ -100,13 +113,16 @@ export default function Dashboard({ en }: { en: boolean }) {
                 const form = event.currentTarget;
                 const values = new FormData(form);
                 await sync({ id: lead.id, version: lead.version, stage: values.get("stage"),
-                  note: values.get("note"), amount: Number(values.get("amount")) });
+                  followUp: values.get("followUp") || null, note: values.get("note"), amount: Number(values.get("amount")) });
               }}>
                 <label>{en ? "Stage" : "Статус"}
                   <select name="stage" defaultValue={lead.stage}>{stages.map(key => <option key={key} value={key}>{labels[key]}</option>)}</select>
                 </label>
                 <label>{en ? "Budget, ₽" : "Бюджет, ₽"}
                   <input type="number" name="amount" defaultValue={lead.amount} min="0" max="1000000000" required />
+                </label>
+                <label>{en ? "Next contact" : "Следующий контакт"}
+                  <input name="followUp" type="date" defaultValue={lead.followUp ?? ""} />
                 </label>
                 <label>{en ? "Note" : "Комментарий"}<textarea name="note" maxLength={500} /></label>
                 <button disabled={pending}><Check aria-hidden />{en ? "Save" : "Сохранить"}</button>
