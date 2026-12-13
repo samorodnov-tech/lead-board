@@ -79,3 +79,19 @@ details[open] summary { margin-bottom:12px }
   .grid { grid-template-columns:100% }
   button,.button { padding-inline:10px }
 }
+
+.leads .example { background:#ede5da; padding:22px; border-radius:14px; margin-bottom:20px; }
+.leads .hint { margin-top:16px; }
+.leads .column { border-top:4px solid #855436; min-height:220px; }
+.leads [data-stage=ACTIVE] { background:#ede7d4; border-color:#a77615; }
+.leads [data-stage=WON] { background:#e0ebe1; border-color:#28644a; }
+.leads [data-stage=LOST] { background:#eee3df; border-color:#a65850; }
+.leads .column[data-target=true] { outline:3px dashed var(--accent); outline-offset:3px; }
+.leads .subtotal { font-size:15px; font-weight:700; margin-top:4px; }
+.leads .ticket { box-shadow:0 3px 8px #55332708; cursor:grab; transition:box-shadow .18s; }
+.leads .ticket:hover { box-shadow:0 6px 20px #55332718; }
+.leads .ticket b { font-size:20px; letter-spacing:-.04em; }
+.leads .last-note { font-size:13px; border-left:2px solid #be927d; padding-left:9px; }
+.leads .ticket summary { padding:9px 0; }
+.leads .line > details { padding:14px 20px; max-width:100%; }
+.leads .line > details:not([open]) { color:white; background:var(--ink); }

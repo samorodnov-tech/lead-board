@@ -13,6 +13,8 @@ type Lead = {
 };
 
 export default function Dashboard({ en }: { en: boolean }) {
+  const [dragged, setDragged] = useState<Lead | null>(null);
+  const [target, setTarget] = useState<Stage | null>(null);
   const [query, setQuery] = useState("");
   const { items, sync, pending, error } = useItems<Lead>(en);
   const labels = en ? { NEW: "New", ACTIVE: "In progress", WON: "Won", LOST: "Lost" } :
@@ -25,6 +27,12 @@ export default function Dashboard({ en }: { en: boolean }) {
     stats={[[en ? "Open value" : "В работе и новых", sum("NEW", "ACTIVE")],
       [en ? "Won value" : "Сумма сделок", sum("WON")], [en ? "Leads" : "Заявки", visible.length]]}
     refresh={() => sync()} pending={pending} error={error}>
+    {!items.length && !pending && <section className="example line">
+      <div><h2>{en ? "Studio pipeline" : "Заявки веб-студии"}</h2>
+        <p>{en ? "Start with five fictional projects or add a lead below." : "Начните с пяти вымышленных проектов или добавьте свою заявку."}</p>
+      </div>
+      <button onClick={() => sync({ sample: en ? "en" : "ru" })}>{en ? "Load sample board" : "Загрузить пример"}</button>
+    </section>}
     <div className="line">
       <label>{en ? "Search leads" : "Поиск по заявкам"}
         <input type="search" placeholder={en ? "Name, contact, project" : "Имя, контакт, проект"} value={query} onChange={e => setQuery(e.target.value)} />
@@ -52,24 +60,53 @@ export default function Dashboard({ en }: { en: boolean }) {
       </details>
     </div>
     {query && !visible.length && <p role="status">{en ? "No matches" : "Совпадений нет"}</p>}
+    <p className="hint">{en ? "Drag a card to change stage or open it to edit the budget and add notes." :
+      "Перетащите заявку на другой этап или откройте карточку, чтобы изменить бюджет и добавить комментарий."}</p>
     <div className="board">
       {stages.map(stage => {
         const leads = visible.filter(item => item.stage === stage);
-        return <section className="column" key={stage}>
+        return <section className="column" key={stage} data-stage={stage} data-target={target === stage}
+          onDragOver={event => {
+            if (dragged && dragged.stage !== stage) {
+              event.preventDefault();
+              setTarget(stage);
+            }
+          }}
+          onDrop={event => {
+            event.preventDefault();
+            if (dragged && dragged.stage !== stage) {
+              void sync({ id: dragged.id, version: dragged.version, stage, note: "" });
+            }
+            setTarget(null);
+            setDragged(null);
+          }}>
           <div className="line"><h3>{labels[stage]}</h3><span className="pill">{leads.length}</span></div>
+          <p className="subtotal">{sum(stage)}</p>
           {!leads.length && <p className="empty">{en ? "No leads" : "Нет заявок"}</p>}
-          {leads.map(lead => <article className="ticket" key={lead.id}>
+          {leads.map(lead => <article className="ticket" key={lead.id}
+            draggable={!pending}
+            onDragStart={event => {
+              event.dataTransfer.setData("text/plain", lead.id);
+              setDragged(lead);
+            }}
+            onDragEnd={() => { setTarget(null); setDragged(null); }}>
             <h3>{lead.project}</h3><p>{lead.name}</p><b>{money(lead.amount)}</b>
+            {lead.history[0]?.note && <p className="last-note">{lead.history[0].note}</p>}
             <details>
               <summary>{en ? "Details & history" : "Карточка и история"}</summary>
               <p>{lead.contact}</p>
               <form key={lead.version} onSubmit={async event => {
                 event.preventDefault();
                 const form = event.currentTarget;
-                await sync({ id: lead.id, version: lead.version, ...Object.fromEntries(new FormData(form)) });
+                const values = new FormData(form);
+                await sync({ id: lead.id, version: lead.version, stage: values.get("stage"),
+                  note: values.get("note"), amount: Number(values.get("amount")) });
               }}>
                 <label>{en ? "Stage" : "Статус"}
                   <select name="stage" defaultValue={lead.stage}>{stages.map(key => <option key={key} value={key}>{labels[key]}</option>)}</select>
+                </label>
+                <label>{en ? "Budget, ₽" : "Бюджет, ₽"}
+                  <input type="number" name="amount" defaultValue={lead.amount} min="0" max="1000000000" required />
                 </label>
                 <label>{en ? "Note" : "Комментарий"}<textarea name="note" maxLength={500} /></label>
                 <button disabled={pending}><Check aria-hidden />{en ? "Save" : "Сохранить"}</button>
