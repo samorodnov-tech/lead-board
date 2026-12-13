@@ -1,0 +1,81 @@
+* { box-sizing: border-box }
+body {
+  margin: 0; color: #172524; background: #f3f5f3;
+  font: 500 15px/1.5 "Manrope Variable", Arial, sans-serif;
+  --ink: #133b32; --accent: #166b54; --light: #dbf0e2; --line: #dce3df;
+}
+body:has(.audit) { background: #f2f4f9; --ink:#192d50; --accent:#325ac3; --light:#e3ebff; --line:#dbe1ee }
+body:has(.leads) { background:#f7f4ef; --ink:#392c28; --accent:#99462c; --light:#f7e5d8; --line:#e7dfd9 }
+main { width: min(1220px, 92%); margin: auto; padding: 26px 0 60px }
+header, .line, .brand, button, .button { display:flex; align-items:center; gap:10px }
+header, .line { justify-content:space-between; flex-wrap:wrap }
+header { border-bottom: 1px solid var(--line); padding-bottom:20px; margin-bottom:32px }
+.brand { font-size:22px; letter-spacing:-1px; font-weight:850; color:var(--ink) }
+.brand svg { background:var(--ink); color:white; border-radius:11px; padding:8px; width:39px; height:39px }
+h1,h2,h3,p { margin:0; overflow-wrap:anywhere }
+h1 { font-size:clamp(31px,4vw,52px); line-height:1.1; letter-spacing:-.055em; font-weight:800 }
+h2 { font-size:21px; letter-spacing:-.04em }
+h3 { font-size:16px; letter-spacing:-.02em }
+p, small, .lang { color:#525f63; font-size:14px }
+.lang { font-weight:800; text-decoration:none; padding:8px }
+button, .button {
+  font:inherit; font-weight:750; font-size:14px; cursor:pointer;
+  border:1px solid transparent; background:var(--ink); padding:10px 15px;
+  min-height:43px; border-radius:9px; color:white; text-decoration:none; justify-content:center;
+}
+button:hover,.button:hover { background:var(--accent); color:white }
+button:disabled { opacity:.65; cursor:progress }
+button.quiet, .button { background:white; color:var(--ink); border-color:var(--line) }
+button.quiet:hover, .button:hover, button[aria-pressed=true] { background:var(--light); color:var(--ink) }
+button svg, .button svg { width:17px; height:17px; flex:none }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.stats, .workspace, .grid, .board { display:grid; gap:16px; margin:22px 0; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.stats div, .panel, .ticket { border:1px solid var(--line); border-radius:16px; background:white; padding:23px; min-width:0 }
+.stats div { display:grid; gap:10px; font-size:14px; color:#505b5e }
+.stats div:first-child { color:white; background:var(--ink); border-color:var(--ink) }
+.stats b { font-size:clamp(24px,3vw,38px); letter-spacing:-.045em; line-height:1.1; overflow-wrap:anywhere }
+.workspace { grid-template-columns:minmax(280px, .85fr) minmax(0, 1.7fr); align-items:start }
+form, label, .stack { display:grid; gap:14px; min-width:0 }
+label { gap:6px; font-size:13px; font-weight:750 }
+input, select, textarea {
+  font: 500 16px/1.45 "Manrope Variable",sans-serif; color:inherit; background:#fff; width:100%;
+  padding:10px 12px; border:1px solid #a9b5b4; border-radius:8px; min-width:0;
+}
+textarea { resize:vertical }
+.code { font:13px/1.55 monospace }
+.grid { grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; gap:12px }
+.row { padding:16px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+.row:last-child { padding-bottom:0 }
+.pill { display:inline-block; font-weight:750; border-radius:6px; padding:5px 9px; background:var(--light); color:var(--ink); font-size:13px }
+.issue,.error { color:#932c24; background:#ffebe6 }
+.review { color:#764405; background:#fff0d7 }
+.pass { color:#14543f; background:#dbf1e4 }
+.error { padding:12px; border-radius:8px; margin:14px 0 }
+.empty { padding:32px 5px; text-align:center }
+meter { width:100%; height:14px; margin-top:8px }
+details summary { cursor:pointer; overflow-wrap:anywhere; font-weight:700 }
+details[open] summary { margin-bottom:12px }
+.board { grid-template-columns:repeat(4,minmax(0,1fr)); align-items:start }
+.column { padding:12px; background:#ebe7e1; border-radius:16px; min-width:0 }
+.ticket { padding:14px; margin-top:12px; border-radius:10px; display:grid; gap:7px }
+.ticket summary { font-size:13px; color:var(--accent) }
+.ticket form { margin-top:12px }
+.ticket p { white-space:pre-wrap }
+.confirm { margin-top:10vh; max-width:490px; display:grid; gap:20px }
+@media(max-width:940px) {
+  .board { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .stats div, .panel { padding:16px }
+}
+@media(max-width:740px) {
+  .workspace, .board { grid-template-columns:100% }
+  .stats { gap:6px }
+  .stats div { padding:12px 8px; font-size:12px; border-radius:10px; overflow-wrap:anywhere }
+  .stats b { font-size:20px }
+  .stats.money { grid-template-columns:1fr 1fr }
+  .stats.money div:first-child { grid-column:span 2 }
+  header { margin-bottom:22px }
+}
+@media(max-width:420px) {
+  .grid { grid-template-columns:100% }
+  button,.button { padding-inline:10px }
+}
